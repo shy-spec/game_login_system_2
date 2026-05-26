@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameLogin — Sign In</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Tokens ─────────────────────────────────── */
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --red:       #c0392b;
+            --red-dark:  #8b0000;
+            --red-glow:  rgba(192,57,43,0.35);
+            --orange:    #e8400a;
+            --surface:   rgba(30,22,22,0.82);
+            --card:      rgba(44,33,33,0.95);
+            --border:    rgba(192,57,43,0.28);
+            --input-bg:  rgba(18,12,12,0.7);
+            --text:      #f0e8e8;
+            --muted:     #9a8a8a;
+            --success:   #27ae60;
+            --error:     #e74c3c;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0d0606;
+            background-image:
+                url('Resources/bg.gif'),
+                radial-gradient(ellipse at 20% 50%, rgba(139,0,0,0.18) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(192,57,43,0.10) 0%, transparent 50%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated scanline overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg, transparent, transparent 2px,
+                rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header / Footer bars ───────────────────────────── */
+        .bar {
+            position: fixed;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, var(--red-dark), var(--orange), var(--red-dark));
+            z-index: 100;
+        }
+        .bar-top    { top: 0; }
+        .bar-bottom { bottom: 0; }
+
+        /* ── Card ───────────────────────────────────────────── */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 48px 40px 36px;
+            width: 380px;
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(18px);
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.04),
+                0 24px 60px rgba(0,0,0,0.7),
+                0 0 40px var(--red-glow);
+            animation: cardIn .4s ease both;
+        }
+
+        @keyframes cardIn {
+            from { opacity:0; transform: translateY(20px); }
+            to   { opacity:1; transform: translateY(0); }
+        }
+
+        /* ── Logo badge ─────────────────────────────────────── */
+        .logo-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .logo-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--red-dark), var(--orange));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--red-glow);
+        }
+        .logo-badge svg { width:32px; height:32px; fill:white; }
+
+        /* ── Title ──────────────────────────────────────────── */
+        .card-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-align: center;
+            text-transform: uppercase;
+            color: #fff;
+            margin-bottom: 28px;
+        }
+        .card-title span {
+            color: var(--orange);
+        }
+
+        /* ── Form ───────────────────────────────────────────── */
+        .field { margin-bottom: 14px; }
+
+        label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 11px 14px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        input:focus, select:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 3px rgba(232,64,10,0.15);
+        }
+        input.is-error { border-color: var(--error); }
+        input::placeholder { color: #5a4a4a; }
+        ::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+        .field-error {
+            font-size: 11px;
+            color: var(--error);
+            margin-top: 4px;
+            min-height: 16px;
+        }
+
+        /* ── Password wrapper (eye toggle) ──────────────────── */
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 42px; }
+        .pw-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--muted);
+            padding: 0;
+            display: flex;
+            align-items: center;
+            transition: color .2s;
+        }
+        .pw-toggle:hover { color: var(--orange); }
+
+        /* ── Forgot link ────────────────────────────────────── */
+        .forgot {
+            display: block;
+            text-align: right;
+            font-size: 11px;
+            color: var(--muted);
+            text-decoration: none;
+            margin-top: 4px;
+            transition: color .2s;
+        }
+        .forgot:hover { color: var(--orange); }
+
+        /* ── Primary button ─────────────────────────────────── */
+        .btn-primary {
+            width: 100%;
+            padding: 13px;
+            margin-top: 8px;
+            background: linear-gradient(135deg, var(--red), var(--orange));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity .2s, transform .15s, box-shadow .2s;
+            box-shadow: 0 4px 20px var(--red-glow);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary:hover  { opacity:.9; transform: translateY(-1px); box-shadow: 0 6px 28px var(--red-glow); }
+        .btn-primary:active { transform: translateY(0); opacity:1; }
+        .btn-primary:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+        .btn-primary .spinner {
+            display: none;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-primary.loading .btn-text { display:none; }
+        .btn-primary.loading .spinner  { display:block; }
+
+        /* ── Divider ─────────────────────────────────────────── */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ── SSO Buttons ─────────────────────────────────────── */
+        .sso-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .sso-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 6px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background .2s, border-color .2s, transform .15s;
+            text-decoration: none;
+        }
+        .sso-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-1px);
+        }
+        .sso-btn img { width: 18px; height: 18px; object-fit: contain; }
+
+        /* ── Bottom link ─────────────────────────────────────── */
+        .bottom-text {
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+        .bottom-text a {
+            color: var(--orange);
+            text-decoration: none;
+            font-weight: 500;
+            transition: opacity .2s;
+        }
+        .bottom-text a:hover { opacity:.8; }
+
+        /* ── OTP overlay ─────────────────────────────────────── */
+        #otpOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        #otpOverlay.active { display: flex; }
+
+        .otp-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px 32px;
+            width: 340px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.8), 0 0 40px var(--red-glow);
+            animation: cardIn .3s ease;
+        }
+        .otp-card h3 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+        .otp-card p {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* OTP digit inputs */
+        .otp-inputs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .otp-digit {
+            width: 44px;
+            height: 52px;
+            text-align: center;
+            font-size: 22px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .otp-digit:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 3px rgba(232,64,10,0.2);
+        }
+
+        .otp-error {
+            font-size: 12px;
+            color: var(--error);
+            min-height: 18px;
+            margin-bottom: 8px;
+        }
+
+        .otp-timer {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 12px;
+        }
+        .otp-timer span { color: var(--orange); font-weight: 600; }
+
+        /* ── Toast ───────────────────────────────────────────── */
+        #toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(60px);
+            background: #1a1a1a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 22px;
+            font-size: 13px;
+            color: var(--text);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            z-index: 999;
+            transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+            opacity: 0;
+            white-space: nowrap;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity:1; }
+        #toast.success { border-color: var(--success); }
+        #toast.error   { border-color: var(--error); }
+
+        /* ── Test OTP badge ──────────────────────────────────── */
+        #testOtpBadge {
+            display: none;
+            background: rgba(39,174,96,0.15);
+            border: 1px solid var(--success);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #6dce93;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bar bar-top"></div>
+    <div class="bar bar-bottom"></div>
+
+    <div class="card" id="loginCard">
+
+        <div class="logo-wrap">
+            <div class="logo-badge">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2z"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="card-title">GAME <span>LOGIN</span></div>
+
+        <form id="loginForm" novalidate>
+
+            <div class="field">
+                <label for="username">Username or Email</label>
+                <input type="text" id="username" name="username" placeholder="Enter username or email" autocomplete="username">
+                <div class="field-error" id="usernameError"></div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="password" name="password" placeholder="Enter password" autocomplete="current-password">
+                    <button type="button" class="pw-toggle" id="togglePw" aria-label="Toggle password visibility">
+                        <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <a href="#" class="forgot">Forgot password?</a>
+                <div class="field-error" id="passwordError"></div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="loginBtn">
+                <span class="btn-text">SIGN IN</span>
+                <div class="spinner"></div>
+            </button>
+
+        </form>
+
+        <div class="divider">Continue With</div>
+
+        <div class="sso-grid">
+            <a href="#" class="sso-btn" id="ssoGoogle" onclick="ssoLogin('google'); return false;">
+                <img src="Resources/google.png" alt="Google">
+                Google
+            </a>
+            <a href="#" class="sso-btn" id="ssoFacebook" onclick="ssoLogin('facebook'); return false;">
+                <img src="Resources/facebook.png" alt="Facebook">
+                Facebook
+            </a>
+            <a href="#" class="sso-btn" id="ssoMicrosoft" onclick="ssoLogin('microsoft'); return false;">
+                <svg width="18" height="18" viewBox="0 0 21 21" fill="none">
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                </svg>
+                Microsoft
+            </a>
+        </div>
+
+        <div class="bottom-text">
+            No account? <a href="register.html">Create one</a>
+        </div>
+
+    </div>
+
+    <div id="otpOverlay">
+        <div class="otp-card">
+            <h3>🔐 OTP VERIFY</h3>
+            <p>A 6-digit code was sent to your email.<br>Enter it below to complete sign-in.</p>
+
+            <div id="testOtpBadge"></div>
+
+            <div class="otp-inputs">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input class="otp-digit" type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            </div>
+
+            <div class="otp-error" id="otpError"></div>
+
+            <button class="btn-primary" id="verifyOtpBtn" onclick="submitOtp()">
+                <span class="btn-text">VERIFY</span>
+                <div class="spinner"></div>
+            </button>
+
+            <div class="otp-timer">Code expires in <span id="otpCountdown">10:00</span></div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+    // ── State ────────────────────────────────────────────────
+    let currentUsername = '';
+    let otpTimer = null;
+
+    // ── Toast helper ─────────────────────────────────────────
+    function showToast(msg, type = 'error') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'show ' + type;
+        clearTimeout(t._hide);
+        t._hide = setTimeout(() => t.className = '', 3500);
+    }
+
+    // ── Password toggle ──────────────────────────────────────
+    document.getElementById('togglePw').addEventListener('click', function() {
+        const inp = document.getElementById('password');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    // ── Validation helpers ───────────────────────────────────
+    function setError(id, msg) {
+        document.getElementById(id).textContent = msg;
+    }
+    function clearErrors() {
+        ['usernameError','passwordError'].forEach(id => setError(id,''));
+        ['username','password'].forEach(id =>
+            document.getElementById(id).classList.remove('is-error'));
+    }
+
+    // ── Login form ───────────────────────────────────────────
+    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        clearErrors();
+
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        let valid = true;
+
+        if (!username) {
+            setError('usernameError', 'Username is required.');
+            document.getElementById('username').classList.add('is-error');
+            valid = false;
+        }
+        if (!password) {
+            setError('passwordError', 'Password is required.');
+            document.getElementById('password').classList.add('is-error');
+            valid = false;
+        }
+        if (!valid) return;
+
+        const btn = document.getElementById('loginBtn');
+        btn.classList.add('loading');
+        btn.disabled = true;
+
+        try {
+            const fd = new FormData();
+            fd.append('username', username);
+            fd.append('password', password);
+
+            const res = await fetch('api/login_process.php', { method:'POST', body: fd });
+            const data = await res.json();
+
+            if (data.status === 'requires_otp') {
+                currentUsername = username;
+                openOtpOverlay(data.test_otp); // test_otp removed in production
+            } else {
+                showToast(data.message || 'Login failed.', 'error');
+            }
+        } catch(err) {
+            showToast('Network error. Please try again.', 'error');
+        } finally {
+            btn.classList.remove('loading');
+            btn.disabled = false;
+        }
+    });
+
+    // ── OTP overlay ──────────────────────────────────────────
+    function openOtpOverlay(testOtp) {
+        const overlay = document.getElementById('otpOverlay');
+        overlay.classList.add('active');
+
+        // Clear previous digits
+        document.querySelectorAll('.otp-digit').forEach(d => d.value = '');
+        document.getElementById('otpError').textContent = '';
+
+        // Show test OTP badge (dev only)
+        const badge = document.getElementById('testOtpBadge');
+        if (testOtp) {
+            badge.textContent = '🧪 Dev mode — OTP: ' + testOtp;
+            badge.style.display = 'block';
+        } else {
+            badge.style.display = 'none';
+        }
+
+        startOtpTimer(600); // 10 minutes
+        document.querySelectorAll('.otp-digit')[0].focus();
+        wireOtpInputs();
+    }
+
+    function startOtpTimer(seconds) {
+        clearInterval(otpTimer);
+        const el = document.getElementById('otpCountdown');
+        function tick() {
+            const m = String(Math.floor(seconds/60)).padStart(2,'0');
+            const s = String(seconds % 60).padStart(2,'0');
+            el.textContent = `${m}:${s}`;
+            if (seconds-- <= 0) {
+                clearInterval(otpTimer);
+                document.getElementById('otpError').textContent = 'OTP expired. Please log in again.';
+                document.getElementById('verifyOtpBtn').disabled = true;
+            }
+        }
+        tick();
+        otpTimer = setInterval(tick, 1000);
+    }
+
+    function wireOtpInputs() {
+        const digits = document.querySelectorAll('.otp-digit');
+        digits.forEach((inp, i) => {
+            inp.addEventListener('input', () => {
+                inp.value = inp.value.replace(/\D/g,'').slice(0,1);
+                if (inp.value && i < digits.length - 1) digits[i+1].focus();
+                if (getOtp().length === 6) submitOtp();
+            });
+            inp.addEventListener('keydown', e => {
+                if (e.key === 'Backspace' && !inp.value && i > 0) digits[i-1].focus();
+            });
+            inp.addEventListener('paste', e => {
+                const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+                paste.split('').forEach((ch, j) => { if (digits[i+j]) digits[i+j].value = ch; });
+                e.preventDefault();
+                if (getOtp().length === 6) submitOtp();
+            });
+        });
+    }
+
+    function getOtp() {
+        return [...document.querySelectorAll('.otp-digit')].map(d=>d.value).join('');
+    }
+
+    async function submitOtp() {
+        const otp = getOtp();
+        if (otp.length < 6) {
+            document.getElementById('otpError').textContent = 'Enter all 6 digits.';
+            return;
+        }
+        document.getElementById('otpError').textContent = '';
+
+        const btn = document.getElementById('verifyOtpBtn');
+        btn.classList.add('loading');
+        btn.disabled = true;
+
+        try {
+            const fd = new FormData();
+            fd.append('username', currentUsername);
+            fd.append('otp', otp);
+
+            const res = await fetch('api/verify_otp.php', { method:'POST', body: fd });
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                clearInterval(otpTimer);
+                
+                // Show a nice success toast
+                showToast(`Login successful! Role: ${data.role}`, 'success');
+                
+                // Store the credentials in the browser memory
+                sessionStorage.setItem('session_token', data.session_token);
+                sessionStorage.setItem('app_key', data.app_key);
+                
+                // Hide the OTP overlay and reset the form
+                document.getElementById('otpOverlay').classList.remove('active');
+                document.getElementById('loginForm').reset();
+                
+            } else {
+                // Handle OTP error gracefully
+                document.getElementById('otpError').textContent = data.message || 'Invalid OTP.';
+                btn.disabled = false;
+                btn.classList.remove('loading');
+            }
+        } catch(err) {
+            document.getElementById('otpError').textContent = 'Network error.';
+            btn.disabled = false;
+            btn.classList.remove('loading');
+        }
+    }
+
+    // ── SSO Login ────────────────────────────────────────────
+    // OAuth provider URLs — replace YOUR_* with real credentials
+    const SSO_URLS = {
+        google: 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+            client_id:     'YOUR_GOOGLE_CLIENT_ID',
+            redirect_uri:  window.location.origin + '/api/sso_callback.php?provider=google',
+            response_type: 'code',
+            scope:         'openid email profile',
+            access_type:   'online',
+        }),
+        facebook: 'https://www.facebook.com/v18.0/dialog/oauth?' + new URLSearchParams({
+            client_id:     'YOUR_FACEBOOK_APP_ID',
+            redirect_uri:  window.location.origin + '/api/sso_callback.php?provider=facebook',
+            response_type: 'code',
+            scope:         'email public_profile',
+        }),
+        microsoft: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?' + new URLSearchParams({
+            client_id:     'YOUR_MICROSOFT_CLIENT_ID',
+            redirect_uri:  window.location.origin + '/api/sso_callback.php?provider=microsoft',
+            response_type: 'code',
+            scope:         'openid email profile',
+        }),
+    };
+
+    function ssoLogin(provider) {
+        const url = SSO_URLS[provider];
+        if (!url || url.includes('YOUR_')) {
+            showToast(`${provider} SSO not configured yet.`, 'error');
+            return;
+        }
+        window.location.href = url;
+    }
+
+    // ── Close OTP overlay on outside click ───────────────────
+    document.getElementById('otpOverlay').addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('active');
+            clearInterval(otpTimer);
+        }
+    });
+    </script>
+</body>
+</html>

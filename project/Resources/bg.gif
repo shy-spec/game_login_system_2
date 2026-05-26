@@ -1,0 +1,57 @@
+<?php
+// login_process.php
+header('Content-Type: application/json');
+require_once 'Database.php';
+
+$database = new Database();
+$db = $database->getConnection();
+
+$username = $_POST['username'] ?? '';
+$password = $_POST['password'] ?? '';
+
+if (empty($username) || empty($password)) {
+    echo json_encode(["status" => "error", "message" => "Username and password required."]);
+    exit;
+}
+
+try {
+    // 1. Fetch the user from the database
+    $query = "SELECT id, username, password_hash FROM users WHERE username = :username LIMIT 1";
+    $stmt = $db->prepare($query);
+    $stmt->bindParam(':username', $username);
+    $stmt->execute();
+    
+    $user = $stmt->fetch();
+
+    // 2. Verify the password using Argon2
+    if ($user && password_verify($password, $user['password_hash'])) {
+        
+        // 3. Generate a 6-digit OTP
+        $otp = rand(100000, 999999);
+        
+        // Calculate expiration time (e.g., 5 minutes from now)
+        $expires = date('Y-m-d H:i:s', strtotime('+5 minutes'));
+
+        // 4. Save the OTP to the database
+        $updateQuery = "UPDATE users SET otp_code = :otp, otp_expires_at = :expires WHERE id = :id";
+        $updateStmt = $db->prepare($updateQuery);
+        $updateStmt->bindParam(':otp', $otp);
+        $updateStmt->bindParam(':expires', $expires);
+        $updateStmt->bindParam(':id', $user['id']);
+        $updateStmt->execute();
+
+        // In a real app, you would email/SMS the OTP here using Twilio/SendGrid. 
+        // For testing, we will safely return it in the console or alert.
+        echo json_encode([
+            "status" => "requires_otp", 
+            "message" => "Password correct. OTP generated.",
+            "test_otp" => $otp // REMOVE this line in production! Just for testing.
+        ]);
+
+    } else {
+        echo json_encode(["status" => "error", "message" => "Invalid username or password."]);
+    }
+} catch (PDOException $e) {
+    echo json_encode(["status" => "error", "message" => "Database error."]);
+}
+?>

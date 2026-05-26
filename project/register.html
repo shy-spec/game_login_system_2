@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameLogin — Create Account</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --red:       #c0392b;
+            --red-dark:  #8b0000;
+            --red-glow:  rgba(192,57,43,0.35);
+            --orange:    #e8400a;
+            --surface:   rgba(30,22,22,0.82);
+            --card:      rgba(44,33,33,0.95);
+            --border:    rgba(192,57,43,0.28);
+            --input-bg:  rgba(18,12,12,0.7);
+            --text:      #f0e8e8;
+            --muted:     #9a8a8a;
+            --success:   #27ae60;
+            --error:     #e74c3c;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0d0606;
+            background-image:
+                url('Resources/bg.gif'),
+                radial-gradient(ellipse at 80% 50%, rgba(139,0,0,0.18) 0%, transparent 60%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg, transparent, transparent 2px,
+                rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bar {
+            position: fixed; left:0; width:100%; height:6px;
+            background: linear-gradient(90deg, var(--red-dark), var(--orange), var(--red-dark));
+            z-index: 100;
+        }
+        .bar-top { top:0; } .bar-bottom { bottom:0; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px 40px 32px;
+            width: 440px;
+            max-width: 100%;
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(18px);
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.04),
+                0 24px 60px rgba(0,0,0,0.7),
+                0 0 40px var(--red-glow);
+            animation: cardIn .4s ease both;
+        }
+
+        @keyframes cardIn {
+            from { opacity:0; transform: translateY(20px); }
+            to   { opacity:1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+        .logo-badge {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--red-dark), var(--orange));
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 16px var(--red-glow);
+            flex-shrink: 0;
+        }
+        .logo-badge svg { width:24px; height:24px; fill:white; }
+
+        .card-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .card-title span { color: var(--orange); }
+        .card-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+        /* Row layout */
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .field { margin-bottom: 14px; }
+
+        label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 10px 13px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        select option { background: #1a0f0f; color: var(--text); }
+        input:focus, select:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 3px rgba(232,64,10,0.15);
+        }
+        input.is-error, select.is-error { border-color: var(--error); }
+        input::placeholder { color: #5a4a4a; }
+        ::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+        .field-error {
+            font-size: 11px;
+            color: var(--error);
+            margin-top: 4px;
+            min-height: 16px;
+        }
+
+        /* Password strength bar */
+        .strength-bar {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+        }
+        .strength-seg {
+            flex: 1; height: 3px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.08);
+            transition: background .3s;
+        }
+        .strength-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        /* Password wrapper */
+        .pw-wrap { position: relative; }
+        .pw-wrap input { padding-right: 40px; }
+        .pw-toggle {
+            position: absolute; right:11px; top:50%; transform:translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            color: var(--muted); display: flex; align-items: center;
+            transition: color .2s;
+        }
+        .pw-toggle:hover { color: var(--orange); }
+
+        /* Checkbox / terms */
+        .terms-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 4px 0 16px;
+        }
+        .terms-row input[type="checkbox"] {
+            width: 16px; height: 16px;
+            accent-color: var(--orange);
+            flex-shrink: 0;
+            margin-top: 1px;
+            cursor: pointer;
+        }
+        .terms-row label {
+            font-size: 12px;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--muted);
+            cursor: pointer;
+        }
+        .terms-row label a { color: var(--orange); text-decoration: none; }
+
+        .btn-primary {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, var(--red), var(--orange));
+            border: none; border-radius: 8px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity .2s, transform .15s, box-shadow .2s;
+            box-shadow: 0 4px 20px var(--red-glow);
+            position: relative; overflow: hidden;
+        }
+        .btn-primary:hover  { opacity:.9; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+        .btn-primary .spinner {
+            display:none; width:16px; height:16px;
+            border:2px solid rgba(255,255,255,0.3);
+            border-top-color:white; border-radius:50%;
+            animation: spin .7s linear infinite; margin:0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-primary.loading .btn-text { display:none; }
+        .btn-primary.loading .spinner  { display:block; }
+
+        .divider {
+            display:flex; align-items:center; gap:10px;
+            margin:18px 0; font-size:11px; color:var(--muted);
+            letter-spacing:1px; text-transform:uppercase;
+        }
+        .divider::before, .divider::after {
+            content:''; flex:1; height:1px; background:var(--border);
+        }
+
+        .sso-grid {
+            display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px;
+        }
+        .sso-btn {
+            display:flex; align-items:center; justify-content:center;
+            gap:6px; padding:9px 6px;
+            background:rgba(255,255,255,0.05);
+            border:1px solid var(--border); border-radius:8px;
+            color:var(--text); font-size:12px; font-weight:500;
+            cursor:pointer; transition:background .2s,border-color .2s,transform .15s;
+            text-decoration:none;
+        }
+        .sso-btn:hover {
+            background:rgba(255,255,255,0.1);
+            border-color:rgba(255,255,255,0.2);
+            transform:translateY(-1px);
+        }
+        .sso-btn img { width:16px; height:16px; object-fit:contain; }
+
+        .bottom-text {
+            text-align:center; font-size:12px; color:var(--muted); margin-top:8px;
+        }
+        .bottom-text a {
+            color:var(--orange); text-decoration:none; font-weight:500;
+        }
+        .bottom-text a:hover { opacity:.8; }
+
+        /* Success state */
+        .success-screen {
+            display:none; text-align:center;
+        }
+        .success-screen .icon {
+            font-size:48px; margin-bottom:12px;
+        }
+        .success-screen h3 {
+            font-family:'Rajdhani',sans-serif; font-size:22px;
+            letter-spacing:2px; margin-bottom:8px;
+        }
+        .success-screen p { font-size:13px; color:var(--muted); line-height:1.6; }
+        .success-screen .app-key {
+            background:var(--input-bg); border:1px solid var(--border);
+            border-radius:8px; padding:10px 14px; margin:14px 0;
+            font-family:monospace; font-size:11px; word-break:break-all;
+            color:#6dce93;
+        }
+
+        #toast {
+            position:fixed; bottom:30px; left:50%;
+            transform:translateX(-50%) translateY(60px);
+            background:#1a1a1a; border:1px solid var(--border);
+            border-radius:8px; padding:12px 22px; font-size:13px;
+            color:var(--text); box-shadow:0 8px 30px rgba(0,0,0,0.6);
+            z-index:999; transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;
+            opacity:0; white-space:nowrap;
+        }
+        #toast.show   { transform:translateX(-50%) translateY(0); opacity:1; }
+        #toast.success { border-color:var(--success); }
+        #toast.error   { border-color:var(--error); }
+    </style>
+</head>
+<body>
+
+    <div class="bar bar-top"></div>
+    <div class="bar bar-bottom"></div>
+
+    <div class="card">
+
+        <div class="card-header">
+            <div class="logo-badge">
+                <svg viewBox="0 0 24 24"><path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2z"/></svg>
+            </div>
+            <div>
+                <div class="card-title">Create <span>Account</span></div>
+                <div class="card-subtitle">Join the game — it's free</div>
+            </div>
+        </div>
+
+        <div class="success-screen" id="successScreen">
+            <div class="icon">🎮</div>
+            <h3>Account Created!</h3>
+            <p>Your AppKey has been generated. Keep it safe — it's your secure access token.</p>
+            <div class="app-key" id="appKeyDisplay"></div>
+            <p>Redirecting to login…</p>
+        </div>
+
+        <form id="registerForm" novalidate>
+
+            <div class="row">
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="CoolGamer99" autocomplete="username">
+                    <div class="field-error" id="usernameError"></div>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="you@email.com" autocomplete="email">
+                    <div class="field-error" id="emailError"></div>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="password" name="password" placeholder="Min 8 chars, mixed case + symbol" autocomplete="new-password">
+                    <button type="button" class="pw-toggle" onclick="togglePw('password')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="strength-bar">
+                    <div class="strength-seg" id="s1"></div>
+                    <div class="strength-seg" id="s2"></div>
+                    <div class="strength-seg" id="s3"></div>
+                    <div class="strength-seg" id="s4"></div>
+                </div>
+                <div class="strength-label" id="strengthLabel"></div>
+                <div class="field-error" id="passwordError"></div>
+            </div>
+
+            <div class="field">
+                <label for="confirm">Confirm Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="confirm" name="confirm" placeholder="Re-enter password" autocomplete="new-password">
+                    <button type="button" class="pw-toggle" onclick="togglePw('confirm')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="field-error" id="confirmError"></div>
+            </div>
+
+            <div class="row">
+                <div class="field">
+                    <label for="birthdate">Birthdate</label>
+                    <input type="date" id="birthdate" name="birthdate">
+                    <div class="field-error" id="birthdateError"></div>
+                </div>
+                <div class="field">
+                    <label for="country">Country</label>
+                    <select id="country" name="country">
+                        <option value="">Select country…</option>
+                        <option value="PH">🇵🇭 Philippines</option>
+                        <option value="US">🇺🇸 United States</option>
+                        <option value="GB">🇬🇧 United Kingdom</option>
+                        <option value="JP">🇯🇵 Japan</option>
+                        <option value="KR">🇰🇷 South Korea</option>
+                        <option value="SG">🇸🇬 Singapore</option>
+                        <option value="AU">🇦🇺 Australia</option>
+                        <option value="CA">🇨🇦 Canada</option>
+                        <option value="DE">🇩🇪 Germany</option>
+                        <option value="FR">🇫🇷 France</option>
+                        <option value="OTHER">🌍 Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="terms-row">
+                <input type="checkbox" id="terms">
+                <label for="terms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></label>
+            </div>
+            <div class="field-error" id="termsError" style="margin-top:-10px;margin-bottom:10px;"></div>
+
+            <button type="submit" class="btn-primary" id="registerBtn">
+                <span class="btn-text">CREATE ACCOUNT</span>
+                <div class="spinner"></div>
+            </button>
+
+        </form>
+
+        <div class="divider">Or register with</div>
+
+        <div class="sso-grid">
+            <a href="#" class="sso-btn" onclick="ssoLogin('google'); return false;">
+                <img src="Resources/google.png" alt="Google"> Google
+            </a>
+            <a href="#" class="sso-btn" onclick="ssoLogin('facebook'); return false;">
+                <img src="Resources/facebook.png" alt="Facebook"> Facebook
+            </a>
+            <a href="#" class="sso-btn" onclick="ssoLogin('microsoft'); return false;">
+                    <svg width="16" height="16" viewBox="0 0 21 21" fill="none">
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                </svg>
+                Microsoft
+            </a>
+        </div>
+
+        <div class="bottom-text">
+            Already have an account? <a href="login.html">Sign in</a>
+        </div>
+
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+    function showToast(msg, type='error') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'show ' + type;
+        clearTimeout(t._h);
+        t._h = setTimeout(() => t.className = '', 3500);
+    }
+
+    function togglePw(id) {
+        const el = document.getElementById(id);
+        el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    // ── Password strength ──────────────────────────────────────
+    document.getElementById('password').addEventListener('input', function() {
+        const v = this.value;
+        let score = 0;
+        if (v.length >= 8)          score++;
+        if (/[A-Z]/.test(v))        score++;
+        if (/[0-9]/.test(v))        score++;
+        if (/[\W_]/.test(v))        score++;
+
+        const colors  = ['#e74c3c','#e67e22','#f1c40f','#27ae60'];
+        const labels  = ['Weak','Fair','Good','Strong'];
+        const segs    = document.querySelectorAll('.strength-seg');
+
+        segs.forEach((seg, i) => {
+            seg.style.background = i < score ? colors[score-1] : 'rgba(255,255,255,0.08)';
+        });
+        document.getElementById('strengthLabel').textContent = v ? labels[score-1] || '' : '';
+        document.getElementById('strengthLabel').style.color = score > 0 ? colors[score-1] : '';
+    });
+
+    // ── Validation ─────────────────────────────────────────────
+    function setError(id, msg) { document.getElementById(id).textContent = msg; }
+    function clearAllErrors() {
+        ['username','email','password','confirm','birthdate','country','terms']
+            .forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('is-error');
+            });
+        ['usernameError','emailError','passwordError','confirmError',
+         'birthdateError','termsError']
+            .forEach(id => setError(id,''));
+    }
+
+    function validateForm() {
+        clearAllErrors();
+        let valid = true;
+
+        const username  = document.getElementById('username').value.trim();
+        const email     = document.getElementById('email').value.trim();
+        const password  = document.getElementById('password').value;
+        const confirm   = document.getElementById('confirm').value;
+        const birthdate = document.getElementById('birthdate').value;
+        const terms     = document.getElementById('terms').checked;
+
+        if (username.length < 3 || username.length > 30) {
+            setError('usernameError','Username must be 3–30 characters.');
+            document.getElementById('username').classList.add('is-error');
+            valid = false;
+        } else if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+            setError('usernameError','Only letters, numbers, underscores.');
+            document.getElementById('username').classList.add('is-error');
+            valid = false;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setError('emailError','Enter a valid email.');
+            document.getElementById('email').classList.add('is-error');
+            valid = false;
+        }
+
+        if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/.test(password)) {
+            setError('passwordError','Need ≥8 chars, uppercase, lowercase, digit, symbol.');
+            document.getElementById('password').classList.add('is-error');
+            valid = false;
+        }
+
+        if (password !== confirm) {
+            setError('confirmError','Passwords do not match.');
+            document.getElementById('confirm').classList.add('is-error');
+            valid = false;
+        }
+
+        if (birthdate) {
+            const age = Math.floor((Date.now() - new Date(birthdate)) / 31536000000);
+            if (age < 13) {
+                setError('birthdateError','You must be at least 13 years old.');
+                document.getElementById('birthdate').classList.add('is-error');
+                valid = false;
+            }
+        }
+
+        if (!terms) {
+            setError('termsError','You must accept the terms.');
+            valid = false;
+        }
+
+        return valid;
+    }
+
+    // ── Submit ─────────────────────────────────────────────────
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        if (!validateForm()) return;
+
+        const btn = document.getElementById('registerBtn');
+        btn.classList.add('loading');
+        btn.disabled = true;
+
+        const fd = new FormData();
+        fd.append('email',     document.getElementById('email').value.trim());
+        fd.append('username',  document.getElementById('username').value.trim());
+        fd.append('password',  document.getElementById('password').value);
+        fd.append('country',   document.getElementById('country').value);
+        fd.append('birthdate', document.getElementById('birthdate').value);
+
+        try {
+            const res = await fetch('api/register_process.php', { method:'POST', body:fd });
+            
+            // Check if the server responded with an error code (like 404 or 500)
+            if (!res.ok) {
+                throw new Error(`Server returned status: ${res.status}`);
+            }
+
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                // Show success screen
+                document.getElementById('registerForm').style.display = 'none';
+                document.querySelector('.card-header').style.display = 'none';
+                document.querySelector('.divider').style.display = 'none';
+                document.querySelector('.sso-grid').style.display = 'none';
+                document.querySelector('.bottom-text').style.display = 'none';
+
+                const ss = document.getElementById('successScreen');
+                ss.style.display = 'block';
+                document.getElementById('appKeyDisplay').textContent = data.app_key;
+
+                setTimeout(() => window.location.href = 'login.html', 5000);
+            } else {
+                showToast(data.message || 'Registration failed.', 'error');
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        } catch(err) {
+            // Enhanced Error Catching to identify the specific issue
+            console.error(err);
+            if (window.location.protocol === 'file:') {
+                showToast('Error: You are using file://. Please use http://localhost/!', 'error');
+            } else {
+                showToast('Server error. Press F12 to check the Console tab.', 'error');
+            }
+            btn.classList.remove('loading');
+            btn.disabled = false;
+        }
+    });
+
+    // ── SSO ────────────────────────────────────────────────────
+    const SSO_URLS = {
+        google:    'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+            client_id:'YOUR_GOOGLE_CLIENT_ID',
+            redirect_uri: window.location.origin+'/api/sso_callback.php?provider=google',
+            response_type:'code', scope:'openid email profile',
+        }),
+        facebook:  'https://www.facebook.com/v18.0/dialog/oauth?' + new URLSearchParams({
+            client_id:'YOUR_FACEBOOK_APP_ID',
+            redirect_uri: window.location.origin+'/api/sso_callback.php?provider=facebook',
+            response_type:'code', scope:'email public_profile',
+        }),
+        microsoft: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?' + new URLSearchParams({
+            client_id:'YOUR_MICROSOFT_CLIENT_ID',
+            redirect_uri: window.location.origin+'/api/sso_callback.php?provider=microsoft',
+            response_type:'code', scope:'openid email profile',
+        }),
+    };
+    function ssoLogin(provider) {
+        const url = SSO_URLS[provider];
+        if (url.includes('YOUR_')) { showToast(`${provider} SSO not configured.`,'error'); return; }
+        window.location.href = url;
+    }
+    </script>
+</body>
+</html>
